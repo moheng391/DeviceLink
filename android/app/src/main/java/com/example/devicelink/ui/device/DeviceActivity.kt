@@ -8,6 +8,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.devicelink.R
 import com.example.devicelink.ble.ConnectionState
 import com.example.devicelink.databinding.ActivityDeviceBinding
@@ -20,6 +21,7 @@ class DeviceActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityDeviceBinding
     private val viewModel: DeviceViewModel by viewModels()
+    private val frameAdapter = ReceivedFrameAdapter()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,6 +39,8 @@ class DeviceActivity : AppCompatActivity() {
 
         binding.toolbar.title = name
         binding.toolbar.setNavigationOnClickListener { finish() }
+        binding.rvFrames.layoutManager = LinearLayoutManager(this)
+        binding.rvFrames.adapter = frameAdapter
 
         binding.btnSetInterval.setOnClickListener {
             val interval = binding.etInterval.text?.toString()?.toIntOrNull()
@@ -75,6 +79,10 @@ class DeviceActivity : AppCompatActivity() {
             R.string.device_firmware,
             state.firmwareVersion ?: "-",
         )
+        binding.tvCurrentInterval.text = getString(
+            R.string.device_current_interval,
+            state.currentIntervalMs?.toString() ?: "--",
+        )
         binding.tvValue.text = state.currentValue?.toString()
             ?: getString(R.string.device_value_placeholder)
         binding.tvSequence.text = getString(
@@ -82,6 +90,7 @@ class DeviceActivity : AppCompatActivity() {
             state.lastSequence?.toString() ?: "--",
         )
         binding.waveform.setSamples(state.samples)
+        frameAdapter.submitList(state.records)
         binding.tvMessage.text = state.message
         binding.btnSetInterval.isEnabled = ready
         binding.btnRequestOnce.isEnabled = ready

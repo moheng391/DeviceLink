@@ -15,11 +15,15 @@
     <string name="state_reconnecting">重连中…</string>
     <string name="device_state_prefix">连接状态：%1$s</string>
     <string name="device_firmware">固件版本：%1$s</string>
+    <string name="device_current_interval">当前设备间隔：%1$s ms</string>
     <string name="device_value_label">实时数值</string>
     <string name="device_value_placeholder">--</string>
     <string name="device_sequence">序号：%1$s</string>
-    <string name="device_interval_hint">上报间隔（100–5000 ms）</string>
+    <string name="device_interval_hint">要设置的间隔（100–5000 ms）</string>
     <string name="device_interval_default">200</string>
+    <string name="device_recent_frames">最近接收的数据（最新在上）</string>
+    <string name="frame_sequence">序号 %1$d</string>
+    <string name="frame_value">数值 %1$d</string>
     <string name="device_set_interval">发送间隔</string>
     <string name="device_request_once">读取一次</string>
     <string name="device_connect">连接</string>

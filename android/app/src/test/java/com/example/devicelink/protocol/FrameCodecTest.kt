@@ -34,6 +34,14 @@ class FrameCodecTest {
     }
 
     @Test
+    fun encodeGetInterval_hasExpectedBytes() {
+        assertArrayEquals(
+            byteArrayOf(0xAA.toByte(), 0x55, 0x01, 0x03, 0x02),
+            FrameCodec.encodeGetInterval(),
+        )
+    }
+
+    @Test
     fun decodeData_readsSequenceAndValue() {
         val frames = FrameAssembler().feed(
             byteArrayOf(

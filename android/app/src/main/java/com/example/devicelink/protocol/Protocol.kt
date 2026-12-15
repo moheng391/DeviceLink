@@ -3,6 +3,7 @@ package com.example.devicelink.protocol
 object Protocol {
     const val SET_INTERVAL = 0x01
     const val REQUEST_ONCE = 0x02
+    const val GET_INTERVAL = 0x03
     const val DATA = 0x10
     const val ACK = 0x81
     const val NACK = 0x82
@@ -61,6 +62,8 @@ object FrameCodec {
     }
 
     fun encodeRequestOnce(): ByteArray = encode(Protocol.REQUEST_ONCE)
+
+    fun encodeGetInterval(): ByteArray = encode(Protocol.GET_INTERVAL)
 
     fun decodeData(frame: Frame): DataPayload? {
         if (frame.cmd != Protocol.DATA || frame.payload.size < 4) return null

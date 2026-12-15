@@ -52,6 +52,7 @@ BLE advertising started. Waiting for client...
   `AA 55 05 10 00 01 00 3C 28`（序号 1，数值 60）；
 - 写 RX 设置 200ms 间隔：`AA 55 03 01 00 C8 CA`，预期收到 ACK（0x81）；
 - 写 RX 请求一帧：`AA 55 01 02 03`。
+- 写 RX 查询当前间隔：`AA 55 01 03 02`，预期收到 ACK（0x81，payload 为当前间隔）。
 
 ## 先用 nRF Connect 验证
 

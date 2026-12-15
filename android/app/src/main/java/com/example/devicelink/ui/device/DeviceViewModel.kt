@@ -14,13 +14,25 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+data class ReceivedFrame(
+    val id: Long,
+    val time: String,
+    val sequence: Int,
+    val value: Int,
+)
 
 data class DeviceUiState(
     val connectionState: ConnectionState = ConnectionState.DISCONNECTED,
     val firmwareVersion: String? = null,
+    val currentIntervalMs: Int? = null,
     val currentValue: Int? = null,
     val lastSequence: Int? = null,
     val samples: List<Int> = emptyList(),
+    val records: List<ReceivedFrame> = emptyList(),
     val message: String = "",
 )
 
@@ -28,12 +40,15 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
 
     private val client = BleClient(application)
     private var currentAddress: String? = null
+    private var nextRecordId = 0L
+    private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
 
     private val _uiState = MutableStateFlow(DeviceUiState())
     val uiState: StateFlow<DeviceUiState> = _uiState.asStateFlow()
 
     init {
         viewModelScope.launch {
+            var previousState = ConnectionState.DISCONNECTED
             client.connectionState.collect { state ->
                 val stateMessage = when (state) {
                     ConnectionState.CONNECTING -> "正在连接…"
@@ -44,8 +59,25 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 _uiState.value = _uiState.value.copy(
                     connectionState = state,
+                    currentIntervalMs = if (state == ConnectionState.READY) {
+                        _uiState.value.currentIntervalMs
+                    } else {
+                        null
+                    },
                     message = stateMessage,
                 )
+                if (state == ConnectionState.READY && previousState != ConnectionState.READY) {
+                    viewModelScope.launch {
+                        client.queryInterval().onFailure { error ->
+                            if (_uiState.value.connectionState == ConnectionState.READY) {
+                                _uiState.value = _uiState.value.copy(
+                                    message = "读取设备间隔失败：${error.message ?: "未知错误"}",
+                                )
+                            }
+                        }
+                    }
+                }
+                previousState = state
             }
         }
         viewModelScope.launch {
@@ -136,16 +168,28 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
             val waitingForRequestedFrame =
                 state.message == "正在请求一帧数据…" ||
                     state.message == "读取请求已发送，等待设备返回数据…"
+            val record = ReceivedFrame(
+                id = ++nextRecordId,
+                time = timeFormat.format(Date()),
+                sequence = data.sequence,
+                value = data.value,
+            )
             _uiState.value = state.copy(
                 currentValue = data.value,
                 lastSequence = data.sequence,
                 samples = (state.samples + data.value).takeLast(MAX_SAMPLES),
-                message = if (waitingForRequestedFrame) "已收到一帧数据" else state.message,
+                records = (listOf(record) + state.records).take(MAX_RECORDS),
+                message = if (waitingForRequestedFrame) {
+                    "读取结果：序号 ${data.sequence}，数值 ${data.value}"
+                } else {
+                    state.message
+                },
             )
             return
         }
         FrameCodec.decodeAck(frame)?.let { ack ->
             _uiState.value = _uiState.value.copy(
+                currentIntervalMs = ack.intervalMs,
                 message = "设备已确认间隔：${ack.intervalMs} ms",
             )
             return
@@ -163,5 +207,6 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
 
     private companion object {
         const val MAX_SAMPLES = 120
+        const val MAX_RECORDS = 50
     }
 }

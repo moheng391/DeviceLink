@@ -14,6 +14,7 @@ static const BLEUUID INFO_UUID("6E400004-B5A3-F393-E0A9-E50E24DCCA9E");
 
 constexpr uint8_t CMD_SET_INTERVAL = 0x01;
 constexpr uint8_t CMD_REQUEST_ONCE = 0x02;
+constexpr uint8_t CMD_GET_INTERVAL = 0x03;
 constexpr uint8_t CMD_DATA = 0x10;
 constexpr uint8_t CMD_ACK = 0x81;
 constexpr uint8_t CMD_NACK = 0x82;
@@ -162,6 +163,14 @@ void handleCommand(const uint8_t *data, size_t length) {
       }
       Serial.println("[CMD] REQUEST_ONCE");
       gRequestOnce = true;
+      break;
+    case CMD_GET_INTERVAL:
+      if (payloadLength != 0) {
+        sendNack(NACK_INVALID_FRAME);
+        return;
+      }
+      Serial.printf("[CMD] GET_INTERVAL %lu ms\n", static_cast<unsigned long>(gIntervalMs));
+      sendAck(gIntervalMs);
       break;
     default:
       Serial.printf("[CMD] unknown opcode 0x%02X\n", cmd);

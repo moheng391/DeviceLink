@@ -198,6 +198,13 @@ class BleClient(context: Context) {
         return writeCommand(FrameCodec.encodeRequestOnce())
     }
 
+    suspend fun queryInterval(): Result<Unit> {
+        if (_connectionState.value != ConnectionState.READY) {
+            return Result.failure(IllegalStateException("设备尚未就绪"))
+        }
+        return writeCommand(FrameCodec.encodeGetInterval())
+    }
+
     private suspend fun connectionLoop(address: String) {
         var attempt = 0
         while (currentCoroutineContext().isActive && !userDisconnect) {
