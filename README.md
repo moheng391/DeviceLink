@@ -19,7 +19,9 @@
 - [x] ESP32-S3 固件通过 PlatformIO 编译（`esp32-s3-devkitc-1` + Arduino core 4.x 新 BLE API）；
 - [x] ESP32-S3 固件已烧录，并通过 BLE 实测：广播 `DeviceLink-S3`、读 INFO `01 00 00`、订阅 Notify、写 SET_INTERVAL 收到 ACK、REQUEST_ONCE 成功；
 - [x] App 安装到 Redmi K60，完成扫描/连接/读取固件版本/订阅 Notify/实时数值与波形显示；
-- [ ] App 的命令按钮（设置间隔/读取一次/断开重连）逐项验证；
+- [x] App 发送间隔后显示“设备已确认间隔：1000 ms”（ACK 修复已在真机验证）；
+- [ ] App 的“读取一次”提示；
+- [ ] App 的断线自动重连与手动断开后重新连接；
 - [ ] P1：Room 历史记录、波形触摸/事件分发实验、FakeTransport 单测、GitHub Actions、博客。
 
 > 未验证的按钮和 P1 项，**不要**提前写进简历；等实际验证通过后再写。
