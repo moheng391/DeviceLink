@@ -8,7 +8,7 @@
     <string name="scan_empty">还没有发现设备\n请确认 ESP32-S3 已上电并烧录固件</string>
     <string name="scan_failed">扫描失败（%1$d）</string>
 
-    <string name="state_disconnected">已断开</string>
+    <string name="state_disconnected">未连接</string>
     <string name="state_connecting">连接中…</string>
     <string name="state_discovering">发现服务中…</string>
     <string name="state_ready">已连接</string>
@@ -22,6 +22,9 @@
     <string name="device_interval_default">200</string>
     <string name="device_set_interval">发送间隔</string>
     <string name="device_request_once">读取一次</string>
+    <string name="device_connect">连接</string>
+    <string name="device_cancel_connect">取消连接</string>
+    <string name="device_stop_reconnect">停止重连</string>
     <string name="device_disconnect">断开连接</string>
 
     <string name="permission_required">需要蓝牙权限才能扫描设备</string>

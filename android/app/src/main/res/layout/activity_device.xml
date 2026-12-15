@@ -109,11 +109,11 @@
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnDisconnect"
+                android:id="@+id/btnConnection"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="@string/device_disconnect" />
+                android:text="@string/device_connect" />
 
             <TextView
                 android:id="@+id/tvMessage"

@@ -39,7 +39,7 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
                     ConnectionState.CONNECTING -> "正在连接…"
                     ConnectionState.DISCOVERING -> "正在发现服务…"
                     ConnectionState.RECONNECTING -> "连接已断开，正在重连…"
-                    ConnectionState.DISCONNECTED -> "已断开"
+                    ConnectionState.DISCONNECTED -> "未连接，点击“连接”"
                     ConnectionState.READY -> _uiState.value.message
                 }
                 _uiState.value = _uiState.value.copy(
@@ -58,13 +58,17 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun connectIfNeeded(address: String) {
-        if (currentAddress == address &&
-            _uiState.value.connectionState != ConnectionState.DISCONNECTED
-        ) {
-            return
+    fun setAddress(address: String) {
+        if (currentAddress == address) return
+        if (_uiState.value.connectionState != ConnectionState.DISCONNECTED) {
+            client.disconnect()
         }
         currentAddress = address
+    }
+
+    fun connect() {
+        val address = currentAddress ?: return
+        if (client.connectionState.value != ConnectionState.DISCONNECTED) return
         client.connect(address)
     }
 

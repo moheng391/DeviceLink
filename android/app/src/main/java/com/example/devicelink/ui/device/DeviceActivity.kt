@@ -49,14 +49,20 @@ class DeviceActivity : AppCompatActivity() {
             viewModel.setInterval(interval)
         }
         binding.btnRequestOnce.setOnClickListener { viewModel.requestOnce() }
-        binding.btnDisconnect.setOnClickListener { viewModel.disconnect() }
+        binding.btnConnection.setOnClickListener {
+            if (viewModel.uiState.value.connectionState == ConnectionState.DISCONNECTED) {
+                viewModel.connect()
+            } else {
+                viewModel.disconnect()
+            }
+        }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.uiState.collect { state -> render(state) }
             }
         }
-        viewModel.connectIfNeeded(address)
+        viewModel.setAddress(address)
     }
 
     private fun render(state: DeviceUiState) {
@@ -79,8 +85,15 @@ class DeviceActivity : AppCompatActivity() {
         binding.tvMessage.text = state.message
         binding.btnSetInterval.isEnabled = ready
         binding.btnRequestOnce.isEnabled = ready
-        binding.btnDisconnect.isEnabled =
-            state.connectionState != ConnectionState.DISCONNECTED
+        binding.btnConnection.text = getString(
+            when (state.connectionState) {
+                ConnectionState.DISCONNECTED -> R.string.device_connect
+                ConnectionState.CONNECTING,
+                ConnectionState.DISCOVERING -> R.string.device_cancel_connect
+                ConnectionState.READY -> R.string.device_disconnect
+                ConnectionState.RECONNECTING -> R.string.device_stop_reconnect
+            },
+        )
     }
 
     private fun connectionStateLabel(state: ConnectionState): String {
