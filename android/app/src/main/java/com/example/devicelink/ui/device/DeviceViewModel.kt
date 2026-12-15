@@ -79,7 +79,11 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
             _uiState.value = _uiState.value.copy(message = "正在发送间隔命令…")
             val result = client.setInterval(intervalMs)
             if (result.isSuccess) {
-                _uiState.value = _uiState.value.copy(message = "间隔命令已发送，等待设备确认…")
+                // ACK 可能在写回调返回前就到达；只有提示还停留在“正在发送”时才更新，
+                // 避免把已经到达的 ACK 提示覆盖掉。
+                if (_uiState.value.message == "正在发送间隔命令…") {
+                    _uiState.value = _uiState.value.copy(message = "间隔命令已发送，等待设备确认…")
+                }
             } else {
                 _uiState.value = _uiState.value.copy(
                     message = "发送失败：${result.exceptionOrNull()?.message ?: "未知错误"}",
@@ -93,7 +97,10 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
             _uiState.value = _uiState.value.copy(message = "正在请求一帧数据…")
             val result = client.requestOnce()
             if (result.isSuccess) {
-                _uiState.value = _uiState.value.copy(message = "读取请求已发送，等待设备返回数据…")
+                // DATA 帧也可能先于写回调到达；不要覆盖“已收到一帧数据”。
+                if (_uiState.value.message == "正在请求一帧数据…") {
+                    _uiState.value = _uiState.value.copy(message = "读取请求已发送，等待设备返回数据…")
+                }
             } else {
                 _uiState.value = _uiState.value.copy(
                     message = "请求失败：${result.exceptionOrNull()?.message ?: "未知错误"}",
