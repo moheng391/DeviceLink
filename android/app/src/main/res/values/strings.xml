@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">DeviceLink</string>
+    <string name="scan_subtitle">连接 ESP32-S3 的 BLE 设备调试工具</string>
+    <string name="scan_start">开始扫描</string>
+    <string name="scan_stop">停止扫描</string>
+    <string name="scan_idle">点击开始扫描</string>
+    <string name="scan_scanning">正在扫描 DeviceLink 服务…</string>
+    <string name="scan_empty">还没有发现设备\n请确认 ESP32-S3 已上电并烧录固件</string>
+    <string name="scan_failed">扫描失败（%1$d）</string>
+
+    <string name="state_disconnected">已断开</string>
+    <string name="state_connecting">连接中…</string>
+    <string name="state_discovering">发现服务中…</string>
+    <string name="state_ready">已连接</string>
+    <string name="state_reconnecting">重连中…</string>
+    <string name="device_state_prefix">连接状态：%1$s</string>
+    <string name="device_firmware">固件版本：%1$s</string>
+    <string name="device_value_label">实时数值</string>
+    <string name="device_value_placeholder">--</string>
+    <string name="device_sequence">序号：%1$s</string>
+    <string name="device_interval_hint">上报间隔（100–5000 ms）</string>
+    <string name="device_interval_default">200</string>
+    <string name="device_set_interval">发送间隔</string>
+    <string name="device_request_once">读取一次</string>
+    <string name="device_disconnect">断开连接</string>
+
+    <string name="permission_required">需要蓝牙权限才能扫描设备</string>
+    <string name="bluetooth_off">请先开启蓝牙</string>
+    <string name="bluetooth_unsupported">此设备不支持 BLE</string>
+    <string name="interval_invalid">间隔需在 100–5000 ms 之间</string>
+</resources>

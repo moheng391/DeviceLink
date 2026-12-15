@@ -1,0 +1,13 @@
+# Local toolchains / caches
+.tools/
+
+# PlatformIO
+firmware/.pio/
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.iml

@@ -1,0 +1,102 @@
+package com.example.devicelink.ui.device
+
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.example.devicelink.R
+import com.example.devicelink.ble.ConnectionState
+import com.example.devicelink.databinding.ActivityDeviceBinding
+import com.example.devicelink.protocol.Protocol
+import com.example.devicelink.ui.applySystemBarInsets
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
+
+class DeviceActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityDeviceBinding
+    private val viewModel: DeviceViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        binding = ActivityDeviceBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        binding.root.applySystemBarInsets()
+
+        val address = intent.getStringExtra(EXTRA_ADDRESS)
+        val name = intent.getStringExtra(EXTRA_NAME) ?: address
+        if (address.isNullOrBlank()) {
+            finish()
+            return
+        }
+
+        binding.toolbar.title = name
+        binding.toolbar.setNavigationOnClickListener { finish() }
+
+        binding.btnSetInterval.setOnClickListener {
+            val interval = binding.etInterval.text?.toString()?.toIntOrNull()
+            if (interval == null ||
+                interval !in Protocol.MIN_INTERVAL_MS..Protocol.MAX_INTERVAL_MS
+            ) {
+                Toast.makeText(this, R.string.interval_invalid, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            viewModel.setInterval(interval)
+        }
+        binding.btnRequestOnce.setOnClickListener { viewModel.requestOnce() }
+        binding.btnDisconnect.setOnClickListener { viewModel.disconnect() }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.uiState.collect { state -> render(state) }
+            }
+        }
+        viewModel.connectIfNeeded(address)
+    }
+
+    private fun render(state: DeviceUiState) {
+        val ready = state.connectionState == ConnectionState.READY
+        binding.tvState.text = getString(
+            R.string.device_state_prefix,
+            connectionStateLabel(state.connectionState),
+        )
+        binding.tvFirmware.text = getString(
+            R.string.device_firmware,
+            state.firmwareVersion ?: "-",
+        )
+        binding.tvValue.text = state.currentValue?.toString()
+            ?: getString(R.string.device_value_placeholder)
+        binding.tvSequence.text = getString(
+            R.string.device_sequence,
+            state.lastSequence?.toString() ?: "--",
+        )
+        binding.waveform.setSamples(state.samples)
+        binding.tvMessage.text = state.message
+        binding.btnSetInterval.isEnabled = ready
+        binding.btnRequestOnce.isEnabled = ready
+        binding.btnDisconnect.isEnabled =
+            state.connectionState != ConnectionState.DISCONNECTED
+    }
+
+    private fun connectionStateLabel(state: ConnectionState): String {
+        return getString(
+            when (state) {
+                ConnectionState.DISCONNECTED -> R.string.state_disconnected
+                ConnectionState.CONNECTING -> R.string.state_connecting
+                ConnectionState.DISCOVERING -> R.string.state_discovering
+                ConnectionState.READY -> R.string.state_ready
+                ConnectionState.RECONNECTING -> R.string.state_reconnecting
+            },
+        )
+    }
+
+    companion object {
+        const val EXTRA_ADDRESS = "extra_address"
+        const val EXTRA_NAME = "extra_name"
+    }
+}
