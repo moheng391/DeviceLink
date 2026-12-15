@@ -94,6 +94,8 @@ class BleScanner(context: Context) {
         if (!_isScanning.value) return
         try {
             manager.adapter?.bluetoothLeScanner?.stopScan(scanCallback)
+        } catch (_: SecurityException) {
+            Log.w(TAG, "missing Bluetooth scan permission while stopping")
         } catch (e: Exception) {
             Log.w(TAG, "stopScan failed", e)
         } finally {

@@ -13,6 +13,7 @@
 
 - [x] Android Studio 工程已生成在 `android/`，可打开、可编译；
 - [x] `:app:assembleDebug` 构建成功；
+- [x] `:app:lintDebug` 通过（修复了 4 个蓝牙权限相关的 Lint 错误；仍有弃用/文案等非阻断警告）；
 - [x] 协议编解码单元测试通过（`FrameCodecTest`）；
 - [x] ESP32-S3 固件代码已写入 `firmware/src/main.cpp`（PlatformIO 工程）；
 - [x] ESP32-S3 固件通过 PlatformIO 编译（`esp32-s3-devkitc-1` + Arduino core 4.x 新 BLE API）；

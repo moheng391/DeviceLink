@@ -10,7 +10,7 @@
 
 **已验证**
 
-- Android Debug 构建通过；协议单元测试通过（`FrameCodecTest`，8 个用例）；
+- Android Debug 构建通过；协议单元测试通过（`FrameCodecTest`，8 个用例）；`lintDebug` 通过（权限相关错误已修复，仍有非阻断警告）；
 - ESP32-S3 固件通过 PlatformIO 编译；
 - 固件已烧录；电脑 BLE 实测：广播 `DeviceLink-S3`、连接、读 INFO `01 00 00`、订阅 TX Notify、收到 26 条数据帧、写 SET_INTERVAL 收到 ACK、REQUEST_ONCE 成功；
 - Android App 已在 Redmi K60 真机显示：连接成功、固件版本 1.0.0、实时数值、序号、波形；
@@ -36,6 +36,7 @@
 | 真机/BLE 验证 | 烧录固件；用电脑 BLE 扫描连接；读取 INFO、订阅 Notify、写命令；再用 Android 真机验证显示 | 端到端链路打通 |
 | 问题修复 | 修复“读取一次”提示不消失、断开/重连时底部提示显示旧“已连接”；处理数据线/COM 口识别问题 | 新 APK 已重新构建；数据线问题已定位 |
 | 竞态修复 | 真机设置间隔后波形已变化，但底部提示仍停在“等待设备确认”；分析 GATT 写回调与 Notify ACK 的先后顺序 | 已改为不覆盖已到达的 ACK 数据，APK 待重新安装验证 |
+| Lint 权限修复 | Android Studio Problems 显示 `MissingPermission` 错误；定位到 `discoverServices`、`disconnect`、`close`、`stopScan` 调用 | 为这些调用补上 `SecurityException` 处理；`lintDebug` 通过 |
 
 ---
 
@@ -117,6 +118,14 @@
   - 改为只有当前提示仍处于“正在发送…”时才更新，不覆盖已到达的 ACK/DATA 状态。
 - **R**：重新构建通过、8 个单测通过；待安装新 APK 后确认提示显示“设备已确认间隔：1000 ms”。
 - **L**：BLE 回调来自不同线程/不同事件顺序，UI 提示不能假设“请求完成”一定晚于“响应到达”；对一次性状态要用更稳妥的合并方式。
+
+### STAR 8：编译通过但 Lint 报蓝牙权限错误
+
+- **S**：项目 `assembleDebug` 能通过，但 Android Studio 的 Problems 面板显示多个 `MissingPermission` 红字错误。
+- **T**：区分编译错误和静态检查错误，并让代码在权限被拒绝/撤销时不会因为未处理的 `SecurityException` 崩溃。
+- **A**：查看 `lintDebug` 报告，定位到 `discoverServices()`、`Gatt.disconnect()`、`Gatt.close()` 和扫描器的 `stopScan()`；为这些调用补上 `SecurityException` 捕获，并保留错误日志。
+- **R**：4 个 Lint 错误清零，`lintDebug` 通过，Debug 构建和单测继续通过。
+- **L**：`assembleDebug` 成功不代表静态检查没问题；权限相关调用要在代码层显式处理异常，而不是只在入口 Activity 检查一次。
 
 ---
 

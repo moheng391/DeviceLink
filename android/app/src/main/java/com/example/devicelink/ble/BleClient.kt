@@ -299,7 +299,13 @@ class BleClient(context: Context) {
         }
 
         _connectionState.value = ConnectionState.DISCOVERING
-        val discoverStarted = newGatt.discoverServices()
+        val discoverStarted = try {
+            newGatt.discoverServices()
+        } catch (_: SecurityException) {
+            _events.tryEmit(BleEvent.Error("缺少蓝牙连接权限"))
+            closeGatt()
+            return false
+        }
         if (!discoverStarted) {
             _events.tryEmit(BleEvent.Error("discoverServices 启动失败"))
             closeGatt()
@@ -503,10 +509,14 @@ class BleClient(context: Context) {
 
         try {
             old?.disconnect()
+        } catch (_: SecurityException) {
+            Log.w(TAG, "no permission to disconnect old gatt")
         } catch (_: Exception) {
         }
         try {
             old?.close()
+        } catch (_: SecurityException) {
+            Log.w(TAG, "no permission to close old gatt")
         } catch (_: Exception) {
         }
     }
