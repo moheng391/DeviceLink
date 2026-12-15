@@ -22,6 +22,7 @@ class DeviceActivity : AppCompatActivity() {
     private lateinit var binding: ActivityDeviceBinding
     private val viewModel: DeviceViewModel by viewModels()
     private val frameAdapter = ReceivedFrameAdapter()
+    private var lastTopRecordId: Long? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -91,6 +92,13 @@ class DeviceActivity : AppCompatActivity() {
         )
         binding.waveform.setSamples(state.samples)
         frameAdapter.submitList(state.records)
+        val newestId = state.records.firstOrNull()?.id
+        if (newestId != null && newestId != lastTopRecordId) {
+            lastTopRecordId = newestId
+            // 新数据是插到列表头部；如果不回到顶部，RecyclerView 会维持旧滚动锚点，
+            // 用户看到的仍然是很早的几帧，而不是最新数据。
+            binding.rvFrames.scrollToPosition(0)
+        }
         binding.tvMessage.text = state.message
         binding.btnSetInterval.isEnabled = ready
         binding.btnRequestOnce.isEnabled = ready
