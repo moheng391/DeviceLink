@@ -11,6 +11,7 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
     val devices = scanner.devices
     val isScanning = scanner.isScanning
     val errorMessage = scanner.errorMessage
+    val bluetoothEnabled = scanner.bluetoothEnabled
 
     fun startScan(): String? = scanner.startScan()
 
@@ -19,6 +20,6 @@ class ScanViewModel(application: Application) : AndroidViewModel(application) {
     fun clearError() = scanner.clearError()
 
     override fun onCleared() {
-        scanner.stopScan()
+        scanner.close()
     }
 }

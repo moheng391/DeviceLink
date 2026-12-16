@@ -23,6 +23,7 @@ import com.example.devicelink.databinding.ActivityScanBinding
 import com.example.devicelink.ui.applySystemBarInsets
 import com.example.devicelink.ui.device.DeviceActivity
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 class ScanActivity : AppCompatActivity() {
@@ -77,18 +78,36 @@ class ScanActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    viewModel.devices.collect { devices ->
+                    combine(
+                        viewModel.devices,
+                        viewModel.bluetoothEnabled,
+                    ) { devices, enabled -> devices to enabled }.collect { (devices, enabled) ->
                         adapter.submitList(devices)
                         binding.tvEmpty.isVisible = devices.isEmpty()
+                        binding.tvEmpty.text = getString(
+                            if (enabled) {
+                                R.string.scan_empty
+                            } else {
+                                R.string.scan_empty_bluetooth_off
+                            },
+                        )
                     }
                 }
                 launch {
-                    viewModel.isScanning.collect { scanning ->
+                    combine(
+                        viewModel.isScanning,
+                        viewModel.bluetoothEnabled,
+                    ) { scanning, enabled -> scanning to enabled }
+                        .collect { (scanning, enabled) ->
                         binding.btnScan.text = getString(
                             if (scanning) R.string.scan_stop else R.string.scan_start,
                         )
                         binding.tvScanState.text = getString(
-                            if (scanning) R.string.scan_scanning else R.string.scan_idle,
+                            when {
+                                scanning -> R.string.scan_scanning
+                                !enabled -> R.string.scan_bluetooth_off
+                                else -> R.string.scan_idle
+                            },
                         )
                     }
                 }
