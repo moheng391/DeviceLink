@@ -26,6 +26,7 @@ constexpr uint8_t NACK_OUT_OF_RANGE = 0x03;
 constexpr uint32_t MIN_INTERVAL_MS = 100;
 constexpr uint32_t MAX_INTERVAL_MS = 5000;
 constexpr uint32_t DEFAULT_INTERVAL_MS = 200;
+constexpr uint32_t WAVEFORM_PERIOD_MS = 20000;
 constexpr size_t MAX_FRAME_SIZE = 64;
 
 BLEServer gServer;
@@ -93,7 +94,12 @@ void sendNack(uint8_t errorCode) {
 
 void sendData() {
   const uint16_t seq = static_cast<uint16_t>(gSequence & 0xFFFF);
-  const double phase = (2.0 * PI * static_cast<double>(seq % 100)) / 100.0;
+  // 数值由设备自身的运行时间决定，不依赖“第几帧”或 App 设置的发送间隔。
+  // App 只是在不同时间点采样这条持续存在的 20 秒周期正弦信号。
+  const uint32_t now = millis();
+  const double phase =
+      (2.0 * PI * static_cast<double>(now % WAVEFORM_PERIOD_MS)) /
+      static_cast<double>(WAVEFORM_PERIOD_MS);
   const uint16_t value = static_cast<uint16_t>(60.0 + 20.0 * sin(phase) + 0.5);
   uint8_t payload[4] = {
       u16High(seq),

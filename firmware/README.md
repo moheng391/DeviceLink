@@ -12,6 +12,7 @@
   - ESP32-S3 原生 USB（GPIO19/GPIO20）：不要选错；
 - 设备管理器中端口名通常含 **CH343**；如果没出现，安装 WCH CH343 驱动；
 - 不需要额外传感器；数据由固件模拟生成。
+- 模拟波形按设备 `millis()` 时间生成（20 秒周期）；`SET_INTERVAL` 只改变采样/发送频率，`REQUEST_ONCE` 取当前时刻的一个样本。
 
 ## 烧录（VS Code + PlatformIO）
 
