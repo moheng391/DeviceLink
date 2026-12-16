@@ -54,7 +54,11 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
                     ConnectionState.CONNECTING -> "正在连接…"
                     ConnectionState.DISCOVERING -> "正在发现服务…"
                     ConnectionState.RECONNECTING -> "连接已断开，正在重连…"
-                    ConnectionState.DISCONNECTED -> "未连接，点击“连接”"
+                    ConnectionState.DISCONNECTED -> if (client.bluetoothEnabled.value) {
+                        "未连接，点击“连接”"
+                    } else {
+                        "手机蓝牙已关闭，请先打开蓝牙"
+                    }
                     ConnectionState.READY -> _uiState.value.message
                 }
                 _uiState.value = _uiState.value.copy(
@@ -87,6 +91,26 @@ class DeviceViewModel(application: Application) : AndroidViewModel(application) 
         }
         viewModelScope.launch {
             client.events.collect { event -> handleEvent(event) }
+        }
+        viewModelScope.launch {
+            var previousEnabled = client.bluetoothEnabled.value
+            client.bluetoothEnabled.collect { enabled ->
+                when {
+                    !enabled -> {
+                        _uiState.value = _uiState.value.copy(
+                            message = "手机蓝牙已关闭，请先打开蓝牙",
+                        )
+                    }
+
+                    !previousEnabled &&
+                        _uiState.value.connectionState == ConnectionState.DISCONNECTED -> {
+                        _uiState.value = _uiState.value.copy(
+                            message = "手机蓝牙已打开，点击“连接”",
+                        )
+                    }
+                }
+                previousEnabled = enabled
+            }
         }
     }
 

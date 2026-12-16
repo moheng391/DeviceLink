@@ -1,7 +1,12 @@
 package com.example.devicelink.ui.device
 
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
@@ -23,6 +28,15 @@ class DeviceActivity : AppCompatActivity() {
     private val viewModel: DeviceViewModel by viewModels()
     private val frameAdapter = ReceivedFrameAdapter()
     private var lastTopRecordId: Long? = null
+    private val bluetoothEnableLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            viewModel.connect()
+        } else {
+            Toast.makeText(this, R.string.bluetooth_off, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,6 +70,26 @@ class DeviceActivity : AppCompatActivity() {
         binding.btnRequestOnce.setOnClickListener { viewModel.requestOnce() }
         binding.btnConnection.setOnClickListener {
             if (viewModel.uiState.value.connectionState == ConnectionState.DISCONNECTED) {
+                val adapter =
+                    (getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
+                if (adapter == null) {
+                    Toast.makeText(this, R.string.bluetooth_unsupported, Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                if (!adapter.isEnabled) {
+                    try {
+                        bluetoothEnableLauncher.launch(
+                            Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE),
+                        )
+                    } catch (_: SecurityException) {
+                        Toast.makeText(
+                            this,
+                            R.string.permission_required,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                    return@setOnClickListener
+                }
                 viewModel.connect()
             } else {
                 viewModel.disconnect()

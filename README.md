@@ -94,6 +94,7 @@ DeviceLink 是一个 **Android 端 BLE（低功耗蓝牙）设备连接与调试
 
 - Android 12+ 的 `BLUETOOTH_SCAN` / `BLUETOOTH_CONNECT` 权限申请与拒绝处理；兼容 Android 11 及以下旧权限；
 - 蓝牙开关检测；
+- 手机蓝牙关闭/打开的状态监听：关闭时停止连接/重连并提示，连接前检查蓝牙状态；
 - 按 DeviceLink Service UUID 过滤扫描，按 MAC 去重、按 RSSI 排序，扫描结果用 **RecyclerView** 展示；
 - 点击扫描结果进入设备页；在设备页点击“连接”后才发起连接并完成 GATT 服务发现；
 - 读取 INFO 特征，显示固件版本；

@@ -1,5 +1,6 @@
 package com.example.devicelink.ble
 
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
@@ -8,9 +9,13 @@ import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.bluetooth.BluetoothStatusCodes
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.util.Log
+import androidx.core.content.ContextCompat
 import com.example.devicelink.protocol.FrameAssembler
 import com.example.devicelink.protocol.FrameCodec
 import com.example.devicelink.protocol.Protocol
@@ -50,6 +55,34 @@ class BleClient(context: Context) {
 
     private val _events = MutableSharedFlow<BleEvent>(extraBufferCapacity = 128)
     val events: SharedFlow<BleEvent> = _events.asSharedFlow()
+
+    private val _bluetoothEnabled = MutableStateFlow(isBluetoothEnabledNow())
+    val bluetoothEnabled: StateFlow<Boolean> = _bluetoothEnabled.asStateFlow()
+
+    private val bluetoothStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)) {
+                BluetoothAdapter.STATE_ON -> {
+                    _bluetoothEnabled.value = true
+                }
+
+                BluetoothAdapter.STATE_TURNING_OFF,
+                BluetoothAdapter.STATE_OFF -> {
+                    _bluetoothEnabled.value = false
+                    handleBluetoothUnavailable()
+                }
+            }
+        }
+    }
+
+    init {
+        ContextCompat.registerReceiver(
+            appContext,
+            bluetoothStateReceiver,
+            IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
+            ContextCompat.RECEIVER_EXPORTED,
+        )
+    }
 
     private var gatt: BluetoothGatt? = null
     private var rxCharacteristic: BluetoothGattCharacteristic? = null
@@ -157,6 +190,12 @@ class BleClient(context: Context) {
     }
 
     fun connect(address: String) {
+        if (!isBluetoothEnabledNow()) {
+            _bluetoothEnabled.value = false
+            _connectionState.value = ConnectionState.DISCONNECTED
+            _events.tryEmit(BleEvent.Error("手机蓝牙未开启，请先打开蓝牙"))
+            return
+        }
         userDisconnect = false
         lastAddress = address
         connectionJob?.cancel()
@@ -177,6 +216,7 @@ class BleClient(context: Context) {
     fun close() {
         disconnect()
         scope.cancel()
+        runCatching { appContext.unregisterReceiver(bluetoothStateReceiver) }
     }
 
     suspend fun setInterval(intervalMs: Int): Result<Unit> {
@@ -208,6 +248,12 @@ class BleClient(context: Context) {
     private suspend fun connectionLoop(address: String) {
         var attempt = 0
         while (currentCoroutineContext().isActive && !userDisconnect) {
+            if (!isBluetoothEnabledNow()) {
+                _connectionState.value = ConnectionState.DISCONNECTED
+                _events.tryEmit(BleEvent.Error("手机蓝牙未开启，请先打开蓝牙"))
+                closeGatt()
+                break
+            }
             _connectionState.value =
                 if (attempt == 0) ConnectionState.CONNECTING else ConnectionState.RECONNECTING
 
@@ -223,6 +269,12 @@ class BleClient(context: Context) {
 
             if (!ready) {
                 if (userDisconnect) break
+                if (!isBluetoothEnabledNow()) {
+                    _connectionState.value = ConnectionState.DISCONNECTED
+                    _events.tryEmit(BleEvent.Error("手机蓝牙未开启，请先打开蓝牙"))
+                    closeGatt()
+                    break
+                }
                 attempt++
                 if (attempt > MAX_RECONNECT_ATTEMPTS) {
                     _connectionState.value = ConnectionState.DISCONNECTED
@@ -525,6 +577,22 @@ class BleClient(context: Context) {
         } catch (_: SecurityException) {
             Log.w(TAG, "no permission to close old gatt")
         } catch (_: Exception) {
+        }
+    }
+
+    private fun handleBluetoothUnavailable() {
+        userDisconnect = true
+        connectionJob?.cancel()
+        connectionJob = null
+        closeGatt()
+        _connectionState.value = ConnectionState.DISCONNECTED
+    }
+
+    private fun isBluetoothEnabledNow(): Boolean {
+        return try {
+            manager.adapter?.isEnabled == true
+        } catch (_: SecurityException) {
+            false
         }
     }
 
